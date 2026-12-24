@@ -889,10 +889,14 @@ async function envoyerQuestionRH(){
         if (essaisRestants > 0) { setTimeout(function(){ demarrer(essaisRestants - 1); }, 300); }
         return;
       }
-      Promise.all([
-        fetch(URL_ANNIV,  { cache: 'no-store' }).then(function(r){ return r.json(); }).catch(function(){ return null; }),
-        fetch(URL_NOUV,   { cache: 'no-store' }).then(function(r){ return r.json(); }).catch(function(){ return null; })
-      ]).then(function (results) {
+      // Un seul appel (2026-12-24, économie d'exécutions n8n) : la réponse des anniversaires contient
+      // aussi les petits nouveaux. S'ils n'y sont pas, on les demande à part comme avant.
+      fetch(URL_ANNIV,  { cache: 'no-store' }).then(function(r){ return r.json(); }).catch(function(){ return null; })
+      .then(function (anniv) {
+        if (anniv && Array.isArray(anniv.nouveaux)) return [anniv, anniv];
+        return fetch(URL_NOUV,   { cache: 'no-store' }).then(function(r){ return r.json(); }).catch(function(){ return null; })
+          .then(function (nouv) { return [anniv, nouv]; });
+      }).then(function (results) {
         var annivData = results[0];
         var nouvData  = results[1];
         // Ordre garanti : Anniversaires, puis Petits nouveaux, toujours juste avant le Trombinoscope
